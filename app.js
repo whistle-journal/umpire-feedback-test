@@ -10,7 +10,7 @@ const criteria=[
 ['communication','コミュニケーション・関係構築',7.5,'選手・役員・関係者との効果的な意思疎通'],
 ['teamwork','チームワーク',7.5,'協力、支援、尊重、リーダーシップ'],
 ['fitness','フィジカルフィットネス',7.5,'持久力、スピード、パフォーマンスを支える身体状態']];
-const categories=['判定','ポジショニング','アドバンテージ','ゲームコントロール','カード','故意の反則','シグナル','相手アンパイアとの協力','フィットネス','その他'], kinds=['良かった点','改善点','観察事項'];
+const categories=['判定','ポジショニング','アドバンテージ','ゲームコントロール','シグナル','相手アンパイアとの協力','フィットネス','カード','故意の反則','その他'], kinds=['良かった点','改善点','観察事項'];
 const metadata=[['tournament','大会名'],['number','試合番号'],['date','試合日','date'],['teamA','チームA'],['teamB','チームB'],['um','担当UM'],['umpA','アンパイアA'],['umpB','アンパイアB']];
 const emptyPerson=()=>({notes:['','','',''],events:[],ratings:{},good:'',improve:'',summary:'',overall:'',overallLegacy:'',delivered:false});
 const fresh=()=>({id:uid(),created:new Date().toISOString(),updated:new Date().toISOString(),status:'draft',meta:Object.fromEntries(metadata.map(([k])=>[k,k==='date'?new Date().toLocaleDateString('sv-SE'):''])),people:[emptyPerson(),emptyPerson()]});
@@ -65,5 +65,5 @@ $('#import-json').onclick=()=>$('#import-file').click();
 function valid(m){return m&&typeof m.id==='string'&&typeof m.updated==='string'&&typeof m.created==='string'&&['draft','complete'].includes(m.status)&&m.meta&&metadata.every(([k])=>typeof m.meta[k]==='string')&&Array.isArray(m.people)&&m.people.length===2&&m.people.every(p=>p&&Array.isArray(p.notes)&&p.notes.length===4&&p.notes.every(n=>typeof n==='string')&&Array.isArray(p.events)&&p.events.every(e=>e&&typeof e.id==='string'&&Number.isInteger(e.q)&&e.q>=0&&e.q<4&&Number.isInteger(e.remaining)&&e.remaining>=0&&typeof e.text==='string'&&typeof e.category==='string'&&typeof e.kind==='string'&&typeof e.created==='string')&&p.ratings&&criteria.every(([k])=>p.ratings[k]===undefined||p.ratings[k]===''||[0,10,20,30,40,50,60,70,80,90,100].includes(Number(p.ratings[k])))&&['good','improve','summary','overall'].every(k=>typeof p[k]==='string'))}
 $('#import-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!==1||!Array.isArray(data.matches)||!data.matches.length||!data.matches.every(valid))throw Error();if(!confirm(data.matches.length+'件の試合を復元します。同じIDの試合は上書きし、その他の試合は保持します。よろしいですか？'))return;const map=new Map(state.matches.map(m=>[m.id,m]));data.matches.forEach(m=>map.set(m.id,migrate(m)));state.matches=[...map.values()];persist(false);renderHistory();toast('バックアップを復元しました')}catch{toast('復元できません。試作版のJSONファイルを確認してください。')}finally{e.target.value=''}};
 window.addEventListener('pagehide',()=>{persist(false)});document.addEventListener('visibilitychange',()=>{if(document.hidden){persist(false)}});
-theme();fields();renderLive();persist(false);
+theme();fields();renderLive();persist(false);$('#startup-warning').hidden=true;
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
